@@ -1,0 +1,218 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: gabrielpreda/adk-a2a-travel-assistant
+    source: https://github.com/gabrielpreda/adk-a2a-travel-assistant
+    branch: main
+    commit: "4d398777"
+    scope: [streamlit_ui.py, agent.py, logging_ring.py, agent_a2a_server.py, streamlit_logs_ui.py, discovery.py, routing.py,
+      composer.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:40:04Z'
+    url: https://a2as.org/certified/agents/gabrielpreda/adk-a2a-travel-assistant
+  signatures:
+    digest: sha256:j4Mbt8W7SOEuCa0XRapj-y1c3JYc1OIzwJzcU_47GUk
+    key: ed25519:x9VJhV3vFMpuIleig_Nym3xV89u_lyi-UCzFIQwMpdU
+    sig: ed25519:uqz481npWNeQAfODeK1oUYGL2EHZox74XwMRWB0aCKTGMl0ELAFDWoSPYOp0A0XcJsD8Gxb5aa9Sn4dTVhbyDQ
+
+agents:
+  composer_agent:
+    type: instance
+    models: [gemini-2.5-pro]
+    params:
+      name: composer_agent
+      description: Composes a readable travel itinerary from routing information.
+      instruction: ['You are an itinerary composer. Given a route and points of interest, write a clear, friendly and concise
+          itinerary', 'for a tourist. Include times, locations, and helpful context.']
+  discovery_agent:
+    type: instance
+    models: [gemini-2.5-pro]
+    tools: [google_search]
+    params:
+      name: discovery_agent
+      description: Uses Google Search to discover relevant places.
+      instruction: ['You are a travel discovery agent. Use Google Search to find the most relevant places and activities for
+          a tourist,', based on given location and interests. Return a short list or paragraph., 'Note: this list will be
+          used further by the routing Agent.']
+  root_agent:
+    type: instance
+    models: [gemini-2.5-pro]
+    tools: [remote_discovery_agent, remote_routing_agent, composer_agent]
+    params:
+      name: local_explorer_assistant
+      description: Coordinates discovery, routing, and itinerary composition to plan a smart local day trip.
+      instruction: [You are a travel coordinator agent that creates a personalized itinerary for a traveler based on their
+          interests and available time., 'Ypu have access to three Agent Tools:', '- discovery_agent', '- routing_agent',
+        '- composer_agent', '- Use `discovery_agent` to find relevant places.', This would be the first action typically.,
+        '- Use `routing_agent` to plan the optimal route between those places.', Use this tool once you decided on a number
+          of places to visit., '- Use `composer_agent` to convert the raw route and POIs into a clear, human-readable itinerary.',
+        Use preferably markdown notation., '- Do not ask user for further clarifications. Just propose the attractions, route,
+          adding', 'hour information and distances, if you have these informations.', '- Allways offer one option for the
+          local exploration, do not create a conversational experience.', '- Do not ask the user for confirmation before calling
+          the tools.']
+  routing_agent:
+    type: instance
+    models: [gemini-2.5-pro]
+    tools: [google_maps_grounding]
+    params:
+      name: routing_agent
+      description: Estimates an optimal travel route using ADK v1.15+ google_maps_grounding tool.
+
+models:
+  gemini-2.5-pro:
+    type: literal
+    agents: [root_agent, discovery_agent, routing_agent, composer_agent]
+
+tools:
+  composer_agent:
+    type: agent
+    agents: [root_agent]
+    params:
+      wrapper: AgentTool
+      agent: composer_agent
+  google_maps_grounding:
+    type: function
+    agents: [routing_agent]
+  google_search:
+    type: module
+    agents: [discovery_agent]
+  remote_discovery_agent:
+    type: agent
+    agents: [root_agent]
+    params:
+      wrapper: AgentTool
+      agent: remote_discovery_agent
+  remote_routing_agent:
+    type: agent
+    agents: [root_agent]
+    params:
+      wrapper: AgentTool
+      agent: remote_routing_agent
+
+imports:
+  A2aAgentExecutor: google.adk.a2a.executor.a2a_agent_executor.A2aAgentExecutor
+  A2aAgentExecutorConfig: google.adk.a2a.executor.a2a_agent_executor.A2aAgentExecutorConfig
+  A2AStarletteApplication: a2a.server.apps.A2AStarletteApplication
+  Agent: google.adk.agents.Agent
+  AGENT_CARD_WELL_KNOWN_PATH: a2a.utils.constants.AGENT_CARD_WELL_KNOWN_PATH
+  AgentCapabilities: a2a.types.AgentCapabilities
+  AgentCard: a2a.types.AgentCard
+  AgentSkill: a2a.types.AgentSkill
+  AgentTool: google.adk.tools.agent_tool.AgentTool
+  APIRouter: fastapi.APIRouter
+  attach_log_api: logging_ring.attach_log_api
+  composer_agent: composer.composer_agent
+  create_agent_a2a_server: agent_a2a_server.create_agent_a2a_server
+  datetime: datetime.datetime
+  DefaultRequestHandler: a2a.server.request_handlers.DefaultRequestHandler
+  deque: collections.deque
+  google_maps_grounding: google.adk.tools.google_maps_grounding
+  google_search: google.adk.tools.google_search
+  httpx: httpx
+  InMemoryArtifactService: google.adk.artifacts.InMemoryArtifactService
+  InMemoryMemoryService: google.adk.memory.in_memory_memory_service.InMemoryMemoryService
+  InMemorySessionService: google.adk.sessions.InMemorySessionService
+  InMemoryTaskStore: a2a.server.tasks.InMemoryTaskStore
+  JSONResponse: starlette.responses.JSONResponse
+  load_dotenv: dotenv.load_dotenv
+  logging: logging
+  os: os
+  Query: fastapi.Query
+  remote_discovery_agent: discovery.remote_discovery_agent
+  remote_routing_agent: routing.remote_routing_agent
+  RemoteA2aAgent: google.adk.agents.remote_a2a_agent.RemoteA2aAgent
+  Request: starlette.requests.Request
+  requests: requests
+  RingBufferHandler: logging_ring.RingBufferHandler
+  Runner: google.adk.runners.Runner
+  socket: socket
+  st: streamlit
+  st_autorefresh: streamlit_autorefresh.st_autorefresh
+  time: time
+  TransportProtocol: a2a.types.TransportProtocol
+  uvicorn: uvicorn
+
+functions:
+  __init__:
+    type: sync
+    module: logging_ring
+    args: [self, maxlen, service]
+  attach_log_api:
+    type: sync
+    module: logging_ring
+    args: [app, handler]
+  create_agent_a2a_server:
+    type: sync
+    module: agent_a2a_server
+    args: [agent, agent_card]
+  emit:
+    type: sync
+    module: logging_ring
+    args: [self, record]
+    params:
+      returns: None
+  fetch_logs:
+    type: sync
+    module: streamlit_logs_ui
+    args: [base_url, since, level]
+  get_logs:
+    type: async
+    module: logging_ring
+    args: [request]
+  main:
+    type: sync
+    module: routing
+
+variables:
+  AGENT_NAME:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [agent, discovery, routing]
+  DISCOVERY_URL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [streamlit_ui, streamlit_logs_ui]
+  HOST:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [agent, discovery, routing]
+  LOG_LEVEL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [agent, discovery, routing]
+  PORT:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [agent, discovery, routing]
+  RELOAD:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [agent, discovery, routing]
+  ROOT_URL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [streamlit_ui, streamlit_logs_ui]
+  ROUTING_URL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [streamlit_ui, streamlit_logs_ui]
+
+networks:
+  localhost:
+    type: api
+    actions: [POST]
+    urls: [/plan, /]
+    protocols: [http]
+    ports: ["8000", "10022", "10020", "10021"]
+    params:
+      links: [url]
